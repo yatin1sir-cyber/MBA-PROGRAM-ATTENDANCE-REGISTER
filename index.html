@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBA Attendance Register</title>
+<style>
+:root{--navy:#17324d;--blue:#2463a6;--pale:#eef4fa;--line:#d7e0e8;--ink:#243342;--muted:#657586;--green:#16834a;--red:#b83b42}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:var(--ink);font:14px/1.45 Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:22px max(20px,calc((100% - 1180px)/2))}
+header h1{margin:0 0 4px;font-size:24px}header p{margin:0;color:#d7e5f1}
+main{max-width:1180px;margin:22px auto;padding:0 16px 40px}.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #17324d0a}
+h2{font-size:17px;color:var(--navy);margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+label{display:block;font-weight:600;color:#405365;margin-bottom:5px}input,select{width:100%;padding:9px 10px;border:1px solid #cbd6e0;border-radius:6px;font:inherit;background:white;color:var(--ink)}
+input[type=radio]{width:auto;accent-color:var(--green)}button{border:0;border-radius:6px;padding:9px 13px;background:var(--blue);color:white;font-weight:600;cursor:pointer;margin:3px 4px 3px 0}button.secondary{background:#e8eef4;color:#28445f}button.green{background:var(--green)}button.red{background:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.row>div{min-width:140px;flex:1}.muted{color:var(--muted);font-size:12px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:var(--pale);color:#29445e;font-size:12px;text-transform:uppercase;letter-spacing:.03em}td.center,th.center{text-align:center}.status{font-weight:700}.present{color:var(--green)}.absent{color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:var(--pale);border-radius:8px;padding:12px}.metric small{display:block;color:var(--muted)}.metric strong{font-size:22px;color:var(--navy)}
+.hidden{display:none}.session-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pill{display:inline-block;background:#e9f3ed;color:#17643c;border-radius:20px;padding:3px 8px;font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:8px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}}
+@media print{body{background:white}header{padding:12px;color:#000;background:white;border-bottom:2px solid #333}header p{color:#333}.panel{box-shadow:none;break-inside:avoid}button,.no-print{display:none!important}main{margin:0;max-width:none}}
+</style>
+</head>
+<body>
+<header><h1>MBA Programme – Attendance Register</h1><p>Session-wise attendance, student summary and attendance benchmark analysis</p></header>
+<main>
+<section class="panel">
+<h2>Programme and Course Details</h2>
+<div class="grid">
+<div><label>Programme</label><input id="programme" placeholder="e.g. Full-Time MBA"></div>
+<div><label>Academic year</label><input id="academicYear" placeholder="e.g. 2026–27"></div>
+<div><label>Batch</label><input id="batch" placeholder="e.g. 2026–28"></div>
+<div><label>Course</label><input id="course" placeholder="Enter course name"></div>
+<div><label>Term</label><input id="term" placeholder="e.g. Term I"></div>
+<div><label>Faculty name</label><input id="faculty" placeholder="Enter faculty name"></div>
+<div><label>Planned / total sessions</label><input id="planned" type="number" min="0" step="1" value="30"></div>
+<div><label>Attendance benchmark (%)</label><input id="benchmark" type="number" min="0" max="100" step="0.1" value="75"></div>
+<div><label>No. of credits (flexible)</label><input id="creditsDefault" type="number" min="0" step="0.25" value="1"></div>
+</div>
+<p class="muted">The planned session count is your course target. Actual sessions are counted from the session records created below.</p>
+</section>
+
+<section class="panel">
+<h2>Student Register</h2>
+<div class="row no-print">
+<div><label>Roll number</label><input id="roll" placeholder="e.g. MBA001"></div>
+<div><label>Student name</label><input id="studentName" placeholder="Full name"></div>
+<div style="flex:0 0 auto"><button onclick="addStudent()">Add student</button></div>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Roll no.</th><th>Student name</th><th class="no-print">Action</th></tr></thead><tbody id="studentRows"></tbody></table></div>
+</section>
+
+<section class="panel">
+<div class="session-head"><h2>Session Details and Attendance</h2><span class="pill" id="sessionCount">0 sessions recorded</span></div>
+<div class="grid">
+<div><label>Session number (automatic)</label><input id="sessionNo" type="number" min="1" step="1" placeholder="Assigned automatically" readonly></div>
+<div><label>Date of session</label><input id="sessionDate" type="date"></div>
+<div><label>Start time</label><input id="startTime" type="time"></div>
+<div><label>End time</label><input id="endTime" type="time"></div>
+<div><label>Credits for this session</label><input id="sessionCredits" type="number" min="0" step="0.25"></div>
+</div>
+<div class="row no-print" style="margin-top:12px">
+<button onclick="createSession()">Create New Session</button>
+<button class="secondary" onclick="markAll(true)">Mark all present</button>
+<button class="secondary" onclick="markAll(false)">Mark all absent</button>
+<button class="green" onclick="saveAttendance()">Save attendance</button>
+</div>
+<p class="muted">Session numbers are assigned automatically. Future session dates are allowed. To revise attendance for an earlier session, choose Edit / open in Recorded Sessions, change the radio buttons, and click Save attendance.</p>
+<div class="table-wrap"><table><thead><tr><th>Roll no.</th><th>Student name</th><th class="center">Present</th><th class="center">Absent</th></tr></thead><tbody id="attendanceRows"><tr><td colspan="4">Create or load a session to mark attendance.</td></tr></tbody></table></div>
+</section>
+
+<section class="panel">
+<h2>Recorded Sessions</h2>
+<div class="table-wrap"><table><thead><tr><th>Session</th><th>Date</th><th>Time</th><th>Credits</th><th class="no-print">Action</th></tr></thead><tbody id="sessionRows"></tbody></table></div>
+</section>
+
+<section class="panel">
+<h2>Attendance Analysis</h2>
+<div class="cards">
+<div class="metric"><small>Planned / total sessions</small><strong id="mPlanned">30</strong></div>
+<div class="metric"><small>Actual sessions recorded</small><strong id="mActual">0</strong></div>
+<div class="metric"><small>Session completion</small><strong id="mCompletion">0%</strong></div>
+<div class="metric"><small>Attendance benchmark</small><strong id="mBenchmark">75%</strong></div>
+</div>
+<p class="muted">Student attendance percentage is based on sessions marked present divided by actual sessions recorded. Credits are displayed separately and can vary by session.</p>
+<div class="table-wrap"><table><thead><tr><th>Roll no.</th><th>Student name</th><th>Lectures present</th><th>Actual sessions</th><th>Attendance %</th><th>Benchmark</th><th>Variance</th><th>Result</th></tr></thead><tbody id="analysisRows"></tbody></table></div>
+<div class="row no-print" style="margin-top:12px">
+<button onclick="exportCSV()">Export analysis CSV</button><button class="secondary" onclick="window.print()">Print attendance report</button><button class="secondary" onclick="downloadBackup()">Download data backup</button>
+</div>
+</section>
+<footer>Attendance data is saved in this browser on this device. Download a backup regularly to retain a copy.</footer>
+</main>
+<script>
+let students=[], sessions=[], activeSession=null, marks={};
+const $=id=>document.getElementById(id);
+const val=id=>$(id).value;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renumberSessions(){sessions.forEach((s,i)=>{s.no=i+1;});}
+function persist(){renumberSessions();localStorage.setItem('mbaAttendanceRegisterV1',JSON.stringify({students,sessions,meta:{programme:val('programme'),course:val('course'),term:val('term'),academicYear:val('academicYear'),batch:val('batch'),faculty:val('faculty'),planned:val('planned'),benchmark:val('benchmark'),creditsDefault:val('creditsDefault')}}));}
+function restore(){try{let d=JSON.parse(localStorage.getItem('mbaAttendanceRegisterV1')||'{}');students=d.students||[];sessions=d.sessions||[];Object.entries(d.meta||{}).forEach(([k,v])=>{if($(k))$(k).value=v});renumberSessions();persist();}catch(e){}renderAll();prepareNewSession();}
+function prepareNewSession(){activeSession=null;marks={};$('sessionNo').value=String(sessions.length+1);$('sessionDate').value='';$('startTime').value='';$('endTime').value='';$('sessionCredits').value=val('creditsDefault')||1;$('attendanceRows').innerHTML='<tr><td colspan="4">Create a new session to mark attendance, or choose Edit / open for a saved session.</td></tr>';}
+function addStudent(){let roll=val('roll').trim(),name=val('studentName').trim();if(!roll||!name){alert('Enter both roll number and student name.');return}if(students.some(s=>s.roll.toLowerCase()===roll.toLowerCase())){alert('This roll number already exists.');return}students.push({roll,name});$('roll').value='';$('studentName').value='';persist();renderAll();if(activeSession!==null)renderAttendance();}
+function deleteStudent(encodedRoll){let roll=decodeURIComponent(encodedRoll);if(!confirm('Remove this student from the register? Historical session marks for this roll number will also be removed.'))return;students=students.filter(s=>s.roll!==roll);sessions.forEach(s=>delete s.marks[roll]);persist();renderAll();renderAttendance();}
+function renderStudents(){$('studentRows').innerHTML=students.map(s=>`<tr><td>${esc(s.roll)}</td><td>${esc(s.name)}</td><td class="no-print"><button class="red" onclick="deleteStudent('${encodeURIComponent(s.roll)}')">Remove</button></td></tr>`).join('')||'<tr><td colspan="3">No students added yet.</td></tr>';}
+function createSession(){let date=val('sessionDate');if(!date){alert('Enter the session date.');return}let id='s'+Date.now();let s={id,no:sessions.length+1,date,start:val('startTime'),end:val('endTime'),credits:val('sessionCredits')||val('creditsDefault')||1,marks:{}};students.forEach(st=>s.marks[st.roll]=false);sessions.push(s);activeSession=id;marks={...s.marks};persist();renderAll();renderAttendance();$('sessionNo').value=s.no;}
+function renderAttendance(){if(activeSession===null){$('attendanceRows').innerHTML='<tr><td colspan="4">Create or load a session to mark attendance.</td></tr>';return}let s=sessions.find(x=>x.id===activeSession);if(!s)return;$('attendanceRows').innerHTML=students.map(st=>`<tr><td>${esc(st.roll)}</td><td>${esc(st.name)}</td><td class="center"><input type="radio" name="att_${encodeURIComponent(st.roll)}" ${marks[st.roll]===true?'checked':''} onchange="setMark('${encodeURIComponent(st.roll)}',true)" aria-label="Present"></td><td class="center"><input type="radio" name="att_${encodeURIComponent(st.roll)}" ${marks[st.roll]===false?'checked':''} onchange="setMark('${encodeURIComponent(st.roll)}',false)" aria-label="Absent"></td></tr>`).join('')||'<tr><td colspan="4">Add students to the register first.</td></tr>';}
+function setMark(encoded,p){marks[decodeURIComponent(encoded)]=p;}
+function markAll(p){if(activeSession===null){alert('Create or load a session first.');return}students.forEach(s=>marks[s.roll]=p);renderAttendance();}
+function saveAttendance(){if(activeSession===null){alert('Create or load a session first.');return}let s=sessions.find(x=>x.id===activeSession);s.date=val('sessionDate');s.start=val('startTime');s.end=val('endTime');s.credits=val('sessionCredits')||0;s.marks={...marks};persist();renderAll();alert('Attendance saved.');}
+function loadSession(id){let s=sessions.find(x=>x.id===id);if(!s)return;activeSession=id;$('sessionNo').value=s.no;$('sessionDate').value=s.date;$('startTime').value=s.start;$('endTime').value=s.end;$('sessionCredits').value=s.credits;marks={...s.marks};students.forEach(st=>{if(marks[st.roll]===undefined)marks[st.roll]=false;});renderAttendance();window.scrollTo({top:$('sessionNo').getBoundingClientRect().top+window.scrollY-100,behavior:'smooth'});}
+function deleteSession(id){if(!confirm('Delete this session and its attendance record?'))return;sessions=sessions.filter(s=>s.id!==id);renumberSessions();if(activeSession===id)prepareNewSession();else if(activeSession!==null){let a=sessions.find(s=>s.id===activeSession);if(a)$('sessionNo').value=a.no;}persist();renderAll();if(activeSession===null)prepareNewSession();else renderAttendance();}
+function renderSessions(){$('sessionRows').innerHTML=sessions.map(s=>`<tr><td>${esc(s.no)}</td><td>${esc(s.date)}</td><td>${esc(s.start||'—')} – ${esc(s.end||'—')}</td><td>${esc(s.credits)}</td><td class="no-print"><button onclick="loadSession('${s.id}')">Edit / open</button><button class="red" onclick="deleteSession('${s.id}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="5">No sessions recorded yet.</td></tr>';}
+function renderAnalysis(){let n=sessions.length,b=Number(val('benchmark'))||0,planned=Number(val('planned'))||0;$('mPlanned').textContent=planned;$('mActual').textContent=n;$('mCompletion').textContent=(planned?((n/planned)*100).toFixed(1):'0.0')+'%';$('mBenchmark').textContent=b+'%';$('sessionCount').textContent=n+' session'+(n===1?'':'s')+' recorded';$('analysisRows').innerHTML=students.map(st=>{let p=sessions.filter(s=>s.marks&&s.marks[st.roll]===true).length;let pct=n?p/n*100:0;let diff=pct-b;return `<tr><td>${esc(st.roll)}</td><td>${esc(st.name)}</td><td>${p}</td><td>${n}</td><td>${pct.toFixed(1)}%</td><td>${b.toFixed(1)}%</td><td class="${diff>=0?'present':'absent'}">${diff>=0?'+':''}${diff.toFixed(1)} pp</td><td class="status ${pct>=b?'present':'absent'}">${n===0?'No data':pct>=b?'Meets benchmark':'Below benchmark'}</td></tr>`}).join('')||'<tr><td colspan="8">Add students to view the analysis.</td></tr>';}
+function renderAll(){renderStudents();renderSessions();renderAnalysis();if(activeSession===null)$('sessionNo').value=String(sessions.length+1);}
+function exportCSV(){let b=Number(val('benchmark'))||0,n=sessions.length;let rows=[['Roll no.','Student name','Lectures present','Actual sessions','Attendance %','Benchmark %','Variance (pp)','Status']];students.forEach(st=>{let p=sessions.filter(s=>s.marks[st.roll]===true).length,pct=n?p/n*100:0;rows.push([st.roll,st.name,p,n,pct.toFixed(1),b.toFixed(1),(pct-b).toFixed(1),n?(pct>=b?'Meets benchmark':'Below benchmark'):'No data'])});let csv=rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');download('MBA_Attendance_Analysis.csv',csv,'text/csv');}
+function downloadBackup(){download('MBA_Attendance_Backup.json',JSON.stringify({students,sessions,meta:{programme:val('programme'),course:val('course'),term:val('term'),academicYear:val('academicYear'),batch:val('batch'),faculty:val('faculty'),planned:val('planned'),benchmark:val('benchmark'),creditsDefault:val('creditsDefault')}},null,2),'application/json');}
+function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+['programme','academicYear','batch','course','term','faculty','planned','benchmark','creditsDefault'].forEach(id=>$(id).addEventListener('change',()=>{persist();renderAnalysis()}));
+$('sessionCredits').value=$('creditsDefault').value;restore();
+</script>
+</body></html>
